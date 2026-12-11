@@ -120,7 +120,7 @@ The menu bar menu has the same actions and shows your shortcuts next to them. **
 - a random ID made on your Mac (not tied to you, your Mac or your Apple ID), the day, the app version and build, the macOS major version (for example 27), Apple Silicon or Intel, and your language;
 - how long ago Window Organizer was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
 - which settings are on: the action scope (current Space or all Spaces), whether Force Quit asks first, whether you changed the default shortcuts, how many apps you included or excluded (in ranges: 0, 1–2, 3–5, 6–10, 11+), whether Accessibility is granted and whether it opens at login ([the full list](Sources/WindowOrganizerApp/AppController.swift), `usageSettings()`);
-- counts since the last report: how many times each of the four actions ran, and which button you chose on the feedback and Ko-fi cards.
+- counts since the last report: how many times each of the four actions ran, and which button you chose on the feedback and Ko-fi cards (a card you leave open and pass by counts as Not Now or Ask me later).
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/WindowOrganizerApp/UsageData.swift). The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
 
