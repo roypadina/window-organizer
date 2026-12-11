@@ -115,7 +115,20 @@ The menu bar menu has the same actions and shows your shortcuts next to them. **
 
 ## Privacy
 
-No analytics. The only network access is the update check: Window Organizer asks once (on its second launch) whether to check for updates automatically; with your yes it checks once a day by downloading the release feed from GitHub, which sends nothing about you. Preferences are stored in the defaults domain `com.padina.window-organizer`.
+**Usage data (on by default).** Once a day Window Organizer sends one anonymous report, so I can see which versions and features are used and what to fix next. The report never holds app names, bundle IDs, window titles or anything that identifies you. It holds:
+
+- a random ID made on your Mac (not tied to you, your Mac or your Apple ID), the day, the app version and build, the macOS major version (for example 27), Apple Silicon or Intel, and your language;
+- how long ago Window Organizer was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
+- which settings are on: the action scope (current Space or all Spaces), whether Force Quit asks first, whether you changed the default shortcuts, how many apps you included or excluded (in ranges: 0, 1–2, 3–5, 6–10, 11+), whether Accessibility is granted and whether it opens at login ([the full list](Sources/WindowOrganizerApp/AppController.swift), `usageSettings()`);
+- counts since the last report: how many times each of the four actions ran, and which button you chose on the feedback and Ko-fi cards (a card you leave open and pass by counts as Not Now or Ask me later).
+
+The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/WindowOrganizerApp/UsageData.swift). The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
+
+**Turn it off:** Settings → General → Usage Data, or `defaults write com.padina.window-organizer usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
+
+**Bug reports and feature requests** you send from the app go through the same relay, which stores them and opens a public GitHub issue. They hold what you type and the app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, whether Accessibility is granted, the action scope; ticked by default, untick to leave them out). Source builds (without the release relay) open GitHub in your browser instead and send nothing.
+
+The only other network access is the update check: Window Organizer asks once (on its second launch) whether to check for updates automatically; with your yes it checks once a day by downloading the release feed from GitHub, which sends nothing about you. Preferences are stored in the defaults domain `com.padina.window-organizer`.
 
 ## Updating
 
@@ -151,7 +164,9 @@ Or quit it, drag `/Applications/Window Organizer.app` to the Trash, and remove i
 
 ## Feature requests and contributions
 
-Have an idea for Window Organizer? [Request a feature](https://github.com/roypadina/window-organizer/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/window-organizer/issues/new?template=bug_report.yml).
+The quickest way is from the app: **Report a Bug…** or **Request a Feature…** in the Window Organizer menu. No GitHub account needed; your report becomes a public GitHub issue, so leave out anything private.
+
+Or on GitHub: have an idea for Window Organizer? [Request a feature](https://github.com/roypadina/window-organizer/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/window-organizer/issues/new?template=bug_report.yml).
 
 Code is welcome too: small, focused pull requests, and an issue first for anything bigger. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

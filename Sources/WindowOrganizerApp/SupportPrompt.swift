@@ -17,7 +17,7 @@ private func dyn(light: NSColor, dark: NSColor, hcLight: NSColor? = nil, hcDark:
 }
 
 /// The card's colours (MeetAlert's Theme values; this app has no theme file).
-private enum Theme {
+enum Theme {
     /// Card base tint over .regularMaterial. Navy-ink, not neutral black.
     static let ink = dyn(light: NSColor(red: 1.00, green: 1.00, blue: 1.00, alpha: 0.45),
                          dark: NSColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 0.55))
@@ -25,6 +25,9 @@ private enum Theme {
                           dark: NSColor(red: 1.00, green: 0.37, blue: 0.36, alpha: 1),    // #FF5E5B
                           hcLight: NSColor(red: 0.64, green: 0.14, blue: 0.13, alpha: 1), // #A32320
                           hcDark: NSColor(red: 1.00, green: 0.53, blue: 0.51, alpha: 1))  // #FF8783
+    /// Feedback card buttons: blue; `onSignal` text on it is ≥ 4.5:1 in light and dark.
+    static let feedback = dyn(light: NSColor(red: 0.12, green: 0.37, blue: 0.75, alpha: 1),   // #1F5FBF
+                              dark: NSColor(red: 0.45, green: 0.67, blue: 1.00, alpha: 1))    // #73ABFF
     /// Ink text on the bright dark-mode fill, white on the deep light-mode fill.
     static let onSignal = dyn(light: .white, dark: NSColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 1))
 }
@@ -77,6 +80,11 @@ enum SupportPanel {
             respond(.snooze)
             close()
         }
+    }
+
+    /// Seconds since the last keystroke or click anywhere: the card waits for someone at the desk.
+    static func idleSeconds() -> TimeInterval {
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
     }
 
     /// The default input device is recording for some app (a call, dictation). Reading it needs no mic permission.

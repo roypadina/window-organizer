@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Foundation
+import ServiceManagement
 import WindowOrganizerCore
 
 @MainActor
@@ -24,6 +25,7 @@ final class AppController: ObservableObject {
     @Published private(set) var unavailableShortcuts: Set<OrganizerAction> = []
     @Published var statusMessage: String = "Ready"
     @Published private(set) var supportPromptShowing = false  // mirrored in the menu: the card never takes keyboard focus
+    @Published private(set) var feedbackCardShowing = false  // same, for the "tell me what's missing" card
 
     private let preferencesStore: PreferencesPersisting
     private let permissionsHelper: PermissionsHelping
@@ -35,12 +37,12 @@ final class AppController: ObservableObject {
     init(
         preferencesStore: PreferencesPersisting = UserDefaultsPreferencesStore(),
         permissionsHelper: PermissionsHelping = PermissionsHelper(),
-        actionEngine: WindowActionEngine = WindowActionEngine(),
+        actionEngine: WindowActionEngine? = nil,  // nil = the real one (a default argument can't call a main-actor init in Swift 5 mode)
         registersShortcuts: Bool = true // false only for offscreen screenshot rendering
     ) {
         self.preferencesStore = preferencesStore
         self.permissionsHelper = permissionsHelper
-        self.actionEngine = actionEngine
+        self.actionEngine = actionEngine ?? WindowActionEngine()
 
         let loadedPreferences = preferencesStore.load()
         preferences = loadedPreferences
@@ -71,6 +73,7 @@ final class AppController: ObservableObject {
     func perform(_ action: OrganizerAction) {
         // A support card still unanswered when the next bulk action starts counts as "Ask me in 2 weeks".
         if supportPromptShowing { SupportPanel.respond(.snooze); SupportPanel.close() }
+        if feedbackCardShowing { FeedbackCardPanel.answer(.notNow) }
         supportPromptTask?.cancel()  // mid-action again: the wait restarts after this one
         refreshPermissions()
 
@@ -90,6 +93,7 @@ final class AppController: ObservableObject {
 
         let result = actionEngine.perform(action, preferences: preferences)
         statusMessage = result.statusMessage
+        UsageData.count(action.rawValue)
         countCleanUp(result)
     }
 
@@ -128,21 +132,85 @@ final class AppController: ObservableObject {
     /// One try per clean-up; a guard that fails drops this chance, the next clean-up tries again.
     private func maybeShowSupportPrompt(now: Date = Date()) {
         // Not now: Welcome on screen, a dialog or shortcut recording in progress, nobody at the desk, or a call.
-        let idleSeconds = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
-        guard !supportPromptShowing, !WelcomeWindow.isShowing, NSApp.modalWindow == nil, recordingAction == nil,
-              idleSeconds <= 120, !SupportPanel.micInUse(),
-              let installDate = UserDefaults.standard.object(forKey: Self.supportInstallDateKey) as? Date,
-              supportPrompt.mayAsk(now: now, installDate: installDate,
-                                   bulkActions: UserDefaults.standard.integer(forKey: Self.bulkActionsKey),
-                                   appVersion: Self.appVersion)
+        let bulkActions = UserDefaults.standard.integer(forKey: Self.bulkActionsKey)
+        guard !supportPromptShowing, !feedbackCardShowing, !WelcomeWindow.isShowing, NSApp.modalWindow == nil, recordingAction == nil,
+              SupportPanel.idleSeconds() <= 120, !SupportPanel.micInUse(),
+              let installDate = UserDefaults.standard.object(forKey: Self.supportInstallDateKey) as? Date
+        else { return }
+        // Feedback card first (it asks for words, not money); the two cards stay ≥ 14 days apart.
+        if feedbackPrompt.mayAsk(now: now, installDate: installDate, uses: bulkActions, otherCardShownAt: supportPrompt.shownAt.max()) {
+            feedbackPrompt.recordShown(now)
+            return presentFeedbackCard()
+        }
+        if let feedbackShown = feedbackPrompt.shownAt.max(), now < feedbackShown.addingTimeInterval(14 * 86400) { return }
+        if feedbackPrompt.holdsSupportAsk(now: now, appVersion: Self.appVersion) { return }
+        guard supportPrompt.mayAsk(now: now, installDate: installDate, bulkActions: bulkActions, appVersion: Self.appVersion)
         else { return }
         supportPrompt.recordShown(now)
         presentSupportPrompt()
     }
 
+    // MARK: Feedback card + usage data
+
+    private static let feedbackPromptKey = "feedbackPrompt"
+
+    private var feedbackPrompt: FeedbackPromptState {
+        get {
+            UserDefaults.standard.data(forKey: Self.feedbackPromptKey)
+                .flatMap { try? JSONDecoder().decode(FeedbackPromptState.self, from: $0) } ?? FeedbackPromptState()
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.feedbackPromptKey) }
+    }
+
+    /// `record: false` = the ⌥ menu preview: the real card, but the ask bookkeeping stays untouched.
+    func presentFeedbackCard(record: Bool = true) {
+        guard !feedbackCardShowing, !supportPromptShowing else { return }
+        feedbackCardShowing = true
+        FeedbackCardPanel.show(appName: "Window Organizer", accent: Theme.feedback, onAccent: Theme.onSignal,
+                               hasRelay: !FeedbackWindow.app.endpoint.isEmpty,
+                               giveUp: { SupportPanel.idleSeconds() > 120 || SupportPanel.micInUse() },
+                               onAnswer: { [weak self] answer in self?.answerFeedbackCard(answer, record: record) },
+                               onClosed: { [weak self] in self?.feedbackCardShowing = false })
+    }
+
+    func recordBugSent() { feedbackPrompt.recordBugSent(now: Date(), appVersion: Self.appVersion) }
+
+    private func answerFeedbackCard(_ answer: FeedbackPromptState.Answer, record: Bool) {
+        if case .report(let kind) = answer { FeedbackWindow.show(kind) }
+        guard record else { return }
+        let name = switch answer { case .report: "feedbackCard_report"; case .notNow: "feedbackCard_notNow"; case .never: "feedbackCard_never" }
+        UsageData.count(name)
+        feedbackPrompt.record(answer, now: Date())
+    }
+
+    /// Settings snapshot for the daily usage report: booleans, enums and buckets only. Never app names or bundle ids.
+    func usageSettings() -> [String: String] {
+        let p = preferences
+        return [
+            "scope": p.scope == .currentVisibleContext ? "current" : "allSpaces",
+            "forceQuitAsks": String(p.forceQuitRequiresConfirmation),
+            "shortcutsChanged": String(p.shortcuts != OrganizerPreferences.defaults.shortcuts),
+            "appsIncluded": UsageData.bucket(p.includedBundleIdentifiers.count),
+            "appsExcluded": UsageData.bucket(p.excludedBundleIdentifiers.count),
+            "accessibility": String(permissionsHelper.isAccessibilityTrusted),
+            "launchAtLogin": String(SMAppService.mainApp.status == .enabled),
+        ]
+    }
+
+    /// Once an hour is plenty: `sendIfDue` sends at most one report per UTC day. Started once, from the app.
+    func startUsageReports() {
+        Task { [weak self] in
+            while let self {
+                UsageData.sendIfDue(installDate: UserDefaults.standard.object(forKey: Self.supportInstallDateKey) as? Date,
+                                    settings: self.usageSettings())
+                try? await Task.sleep(for: .seconds(3600))
+            }
+        }
+    }
+
     /// `record: false` = the ⌥ menu preview: shows the real card but never touches the ask bookkeeping.
     func presentSupportPrompt(record: Bool = true) {
-        guard !supportPromptShowing else { return }
+        guard !supportPromptShowing, !feedbackCardShowing else { return }
         supportPromptShowing = true
         SupportPanel.show(bulkActions: UserDefaults.standard.integer(forKey: Self.bulkActionsKey),
                           windowsTidied: UserDefaults.standard.integer(forKey: Self.windowsTidiedKey),
@@ -153,6 +221,8 @@ final class AppController: ObservableObject {
     private func answerSupportPrompt(_ answer: SupportPromptState.Answer, record: Bool) {
         if answer == .support { NSWorkspace.shared.open(WindowOrganizerApp.koFiURL) }
         guard record else { return }
+        let name = switch answer { case .support: "supportCard_tip"; case .snooze: "supportCard_snooze"; case .never: "supportCard_never" }
+        UsageData.count(name)
         supportPrompt.record(answer, now: Date(), appVersion: Self.appVersion)
     }
 

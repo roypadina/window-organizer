@@ -49,15 +49,15 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.5.2</string>
+    <string>0.6.0</string>
     <key>CFBundleVersion</key>
-    <string>11</string>
+    <string>12</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
     <true/>
     <!-- Sparkle updates: the feed is the appcast.xml asset of the latest GitHub release. No
-         SUEnableAutomaticChecks on purpose: Sparkle asks once, since the app makes no network calls unasked. -->
+         SUEnableAutomaticChecks on purpose: Sparkle asks once before it checks on its own. -->
     <key>SUFeedURL</key>
     <string>https://github.com/roypadina/window-organizer/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key>
@@ -69,6 +69,13 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 PLIST
 
 chmod +x "$MACOS_DIR/$APP_NAME"
+
+# Relay for Report a Bug + usage data: release builds only, never committed, so forks and source builds post nowhere.
+if [[ -n "${FEEDBACK_ENDPOINT:-}" ]]; then
+    case "$FEEDBACK_ENDPOINT" in https://*) ;; *) echo "FEEDBACK_ENDPOINT must start with https://" >&2; exit 1;; esac
+    /usr/libexec/PlistBuddy -c "Add :FeedbackEndpoint string '$FEEDBACK_ENDPOINT'" "$CONTENTS_DIR/Info.plist"
+fi
+echo "FeedbackEndpoint: ${FEEDBACK_ENDPOINT:-none (reports open GitHub in the browser, no usage data)}"
 
 if [[ -z "$SIGNING_IDENTITY" ]]; then
     SIGNING_IDENTITY="$(

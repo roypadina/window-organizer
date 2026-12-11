@@ -20,12 +20,12 @@ private struct FakePermissions: PermissionsHelping {
 /// Usage: RENDER_SCREENSHOTS=$PWD/docs/screenshots swift test --filter ScreenshotRenderTests
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
-    private func render<V: View>(_ view: V, name: String, dir: String) throws {
+    private func render<V: View>(_ view: V, name: String, dir: String, dark: Bool = false) throws {
         let host = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
         let win = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        win.appearance = NSAppearance(named: .aqua)
+        win.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         win.contentView = host
         host.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
@@ -52,5 +52,32 @@ final class ScreenshotRenderTests: XCTestCase {
         try render(
             ShortcutsSettingsView(controller: controller).frame(width: SettingsLayoutMetrics.windowWidth, height: 320),
             name: "settings-shortcuts.png", dir: dir)
+    }
+
+    /// Review renders of the feedback card and form: `RENDER_FEEDBACK=<dir> swift test --filter ScreenshotRenderTests`.
+    func test_renderFeedback() throws {
+        guard let dir = ProcessInfo.processInfo.environment["RENDER_FEEDBACK"] else { throw XCTSkip("set RENDER_FEEDBACK=<dir> to render") }
+        let app = FeedbackApp(name: "Window Organizer", slug: "windoworganizer", repo: "roypadina/window-organizer",
+                              compiledEndpoint: "http://127.0.0.1:8787",
+                              diagnostics: { ["Accessibility: granted", "Scope: Current visible context"] },
+                              supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.")
+        for dark in [false, true] {
+            let mode = dark ? "dark" : "light"
+            let bg = Color(nsColor: .windowBackgroundColor)
+            try render(FeedbackCardView(appName: "Window Organizer", accent: Theme.feedback, onAccent: Theme.onSignal)
+                .background(bg), name: "card-\(mode).png", dir: dir, dark: dark)
+            for kind in FeedbackKind.allCases {
+                let model = FeedbackFormModel(app: app, kind: kind)
+                if kind == .bug { model.title = "Minimize All skips a window"; model.details = "A Preview window stays open after Minimize All Windows." }
+                try render(FeedbackForm(model: model).background(bg), name: "form-\(kind.rawValue)-\(mode).png", dir: dir, dark: dark)
+            }
+            let sent = FeedbackFormModel(app: app, kind: .bug)
+            sent.phase = .sent(42, URL(string: "https://github.com/roypadina/window-organizer/issues/42")!)
+            try render(FeedbackForm(model: sent).background(bg), name: "form-sent-\(mode).png", dir: dir, dark: dark)
+            let controller = AppController(preferencesStore: MemoryStore(), permissionsHelper: FakePermissions(), registersShortcuts: false)
+            UsageData.endpoint = { "http://127.0.0.1:8787" }
+            try render(GeneralSettingsView(controller: controller).frame(width: SettingsLayoutMetrics.windowWidth, height: 640).background(bg),
+                       name: "settings-general-\(mode).png", dir: dir, dark: dark)
+        }
     }
 }

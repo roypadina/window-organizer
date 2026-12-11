@@ -11,6 +11,21 @@ struct WindowOrganizerApp: App {
         let controller = AppController()
         self.controller = controller
         SettingsWindow.shared.controller = controller
+        Task { @MainActor in
+            FeedbackWindow.app = FeedbackApp(
+                name: "Window Organizer", slug: "windoworganizer", repo: "roypadina/window-organizer",
+                diagnostics: {
+                    ["Accessibility: \(controller.isAccessibilityGranted ? "granted" : "not granted")",
+                     "Scope: \(controller.preferences.scope.title)"]
+                },
+                present: { AccessoryWindows.shared.show($0) },
+                supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.",
+                onBugSent: { controller.recordBugSent() })
+            UsageData.slug = "windoworganizer"
+            UsageData.endpoint = { FeedbackWindow.app.endpoint }
+            if ProcessInfo.processInfo.environment["WINDOW_ORGANIZER_TEST"] == "1" { UsageData.blocked = true }
+            controller.startUsageReports()
+        }
     }
 
     var body: some Scene {
@@ -51,6 +66,17 @@ private struct MenuContent: View {
             Divider()
         }
 
+        if controller.feedbackCardShowing {  // the feedback card is mouse-only; same four answers here
+            Section("Feedback for Window Organizer") {
+                Button("Report a Bug…") { FeedbackCardPanel.answer(.report(.bug)) }
+                Button("Request a Feature…") { FeedbackCardPanel.answer(.report(.feature)) }
+                Button("Not Now") { FeedbackCardPanel.answer(.notNow) }
+                Button("Don't Ask Again") { FeedbackCardPanel.answer(.never) }
+            }
+
+            Divider()
+        }
+
         actionButton(.minimizeAllWindows)
         actionButton(.closeAllWindows)
         actionButton(.quitApps)
@@ -66,6 +92,18 @@ private struct MenuContent: View {
         Button(Updates.menuTitle) { Updates.check() }
 
         Button("Settings…") { SettingsWindow.shared.show() }.keyboardShortcut(",")
+
+        Divider()
+
+        if #available(macOS 15, *) {  // hold ⌥: preview the feedback card without recording an ask
+            Button(FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
+                .modifierKeyAlternate(.option) {
+                    Button("Show Feedback Prompt Now") { controller.presentFeedbackCard(record: false) }
+                }
+        } else {
+            Button(FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
+        }
+        Button(FeedbackKind.feature.menuTitle) { FeedbackWindow.show(.feature) }
 
         Divider()
 
