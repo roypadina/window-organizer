@@ -14,6 +14,7 @@ and the report disclosed, with credit unless you prefer otherwise.
 
 ## Scope
 
-Window Organizer runs entirely on-device and makes no network connections. Relevant areas:
+Window Organizer acts on your Mac. Its network use is the update check (the release feed on GitHub) and, in release
+builds, the feedback and usage relay (see [README, Privacy](README.md#privacy)). Relevant areas:
 the global shortcut handler, the Accessibility window actions (minimize / close), and app
 termination through `NSRunningApplication`.

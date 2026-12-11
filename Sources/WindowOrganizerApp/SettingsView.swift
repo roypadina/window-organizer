@@ -153,6 +153,7 @@ struct AppsSettingsView: View {
 
 struct GeneralSettingsView: View {
     @ObservedObject var controller: AppController
+    @State private var usageData = UsageData.enabled
 
     var body: some View {
         Form {
@@ -195,6 +196,18 @@ struct GeneralSettingsView: View {
                 }
             }
 
+            if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
+                Section {
+                    Toggle("Share anonymous usage data", isOn: $usageData)
+                        .onChange(of: usageData) { _, on in UsageData.enabled = on }
+                } header: {
+                    Text("Usage Data")
+                } footer: {
+                    Text("Once a day: app version, macOS version, which settings are on and counts such as actions run, with a random ID that isn't tied to you or your Mac. Never app names or window titles. Turning this off deletes the ID.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section("About") {
                 HStack(spacing: 12) {
                     Image(nsImage: NSApp.applicationIconImage)
@@ -218,7 +231,7 @@ struct GeneralSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { controller.refreshPermissions() }
+        .onAppear { controller.refreshPermissions(); usageData = UsageData.enabled }
         // Flip to Granted on its own after the user enables it in System Settings.
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
             if !controller.isAccessibilityGranted { controller.refreshPermissions() }
