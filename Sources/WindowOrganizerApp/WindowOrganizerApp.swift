@@ -24,6 +24,7 @@ struct WindowOrganizerApp: App {
             UsageData.slug = "windoworganizer"
             UsageData.endpoint = { FeedbackWindow.app.endpoint }
             if ProcessInfo.processInfo.environment["WINDOW_ORGANIZER_TEST"] == "1" { UsageData.blocked = true }
+            UsageData.start()
             controller.startUsageReports()
         }
     }

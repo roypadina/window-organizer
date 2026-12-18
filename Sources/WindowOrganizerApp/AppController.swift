@@ -186,6 +186,10 @@ final class AppController: ObservableObject {
     /// Settings snapshot for the daily usage report: booleans, enums and buckets only. Never app names or bundle ids.
     func usageSettings() -> [String: String] {
         let p = preferences
+        func shortcut(_ a: OrganizerAction) -> String {  // never the keys
+            guard let s = p.shortcuts[a] else { return "off" }
+            return s == OrganizerPreferences.defaults.shortcuts[a] ? "default" : "custom"
+        }
         return [
             "scope": p.scope == .currentVisibleContext ? "current" : "allSpaces",
             "forceQuitAsks": String(p.forceQuitRequiresConfirmation),
@@ -194,6 +198,11 @@ final class AppController: ObservableObject {
             "appsExcluded": UsageData.bucket(p.excludedBundleIdentifiers.count),
             "accessibility": String(permissionsHelper.isAccessibilityTrusted),
             "launchAtLogin": String(SMAppService.mainApp.status == .enabled),
+            "shortcutsOff": UsageData.bucket(OrganizerAction.allCases.filter { p.shortcuts[$0] == nil }.count),
+            "shortcutMinimize": shortcut(.minimizeAllWindows),
+            "shortcutClose": shortcut(.closeAllWindows),
+            "shortcutQuit": shortcut(.quitApps),
+            "shortcutForceQuit": shortcut(.forceQuitApps),
         ]
     }
 

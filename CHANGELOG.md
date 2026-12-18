@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings is opened, and each action's shortcut as off, default or changed (never the keys). README › Privacy lists every field.
+
 ### Fixed
 - The bug report's title hint no longer shows another app's example.
 

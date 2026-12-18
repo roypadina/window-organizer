@@ -103,7 +103,7 @@ final class UsageDataTests: XCTestCase {
         XCTAssertEqual(Set(report.keys), ["app", "install", "day", "version", "build", "os", "arch", "lang",
                                           "installAge", "settings", "counts", "otherApps"])
         XCTAssertEqual(Set(settings.keys), ["scope", "forceQuitAsks", "shortcutsChanged", "appsIncluded", "appsExcluded",
-                                            "accessibility", "launchAtLogin"])
+                                            "accessibility", "launchAtLogin", "shortcutsOff", "shortcutMinimize", "shortcutClose", "shortcutQuit", "shortcutForceQuit"])
         XCTAssertEqual(settings["scope"], "current")
         XCTAssertEqual(settings["appsExcluded"], "1-2")
         XCTAssertEqual(report["installAge"] as? String, "8-30")
