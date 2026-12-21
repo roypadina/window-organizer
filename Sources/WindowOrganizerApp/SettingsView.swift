@@ -203,7 +203,7 @@ struct GeneralSettingsView: View {
                 } header: {
                     Text("Usage Data")
                 } footer: {
-                    Text("Once a day: app version, macOS version, how the app was installed, its update settings, which settings are on and counts such as actions run, launches and Settings opened, with a random ID that isn't tied to you or your Mac. Never app names or window titles. Turning this off deletes the ID.")
+                    Text("Once a day: app version, macOS version, how the app was installed, its update settings, which settings are on and counts such as actions run, launches and Settings opened, and which of my other apps are installed, with a random ID that isn't tied to you or your Mac. Never the names of any other apps, or window titles. Turning this off deletes the ID.")
                         .foregroundStyle(.secondary)
                 }
             }
