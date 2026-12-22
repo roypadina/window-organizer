@@ -28,11 +28,8 @@ final class WindowActionEngine {
             return ActionResult(action: action, affectedCount: count)
 
         case .quitApps:
-            var count = 0
-            for app in apps where app.terminate() {
-                count += 1
-            }
-            return ActionResult(action: action, affectedCount: count)
+            let quitting = apps.filter { $0.terminate() }
+            return ActionResult(action: action, affectedCount: quitting.count, quitting: quitting)
 
         case .forceQuitApps:
             var count = 0
@@ -130,6 +127,7 @@ final class WindowActionEngine {
 struct ActionResult {
     var action: OrganizerAction
     var affectedCount: Int
+    var quitting: [NSRunningApplication] = []  // asked to quit; one may still be waiting on a save question
 
     var statusMessage: String {
         "\(action.title): \(affectedCount) target\(affectedCount == 1 ? "" : "s") affected"

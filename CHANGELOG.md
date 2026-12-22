@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings is opened, and each action's shortcut as off, default or changed (never the keys). README › Privacy lists every field.
 - The daily usage report also says which of my other apps are installed on the same Mac (app names from a fixed list, nothing else), so I can see which apps are used together. The Usage Data text in Settings says so too.
+- The Ko-fi and feedback cards never appear while a Window Organizer window or the update window is open, or after Quit Apps while an app is still open (for example waiting on a save question).
+- A Ko-fi card you leave open closes by itself, as "Ask me in 2 weeks", after 2 minutes without input, when a call starts or when a Window Organizer window opens. It still closes after 5 minutes in any case.
+- The Ko-fi card's receipt says since when it counts, instead of showing today's date.
 
 ### Fixed
 - The bug report's title hint no longer shows another app's example.

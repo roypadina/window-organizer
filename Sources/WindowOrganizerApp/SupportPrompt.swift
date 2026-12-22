@@ -44,7 +44,7 @@ enum SupportPanel {
     /// Transparent room around the card: shadow on top/right, coffee burst on left/bottom.
     static let insets = EdgeInsets(top: 12, leading: 48, bottom: 48, trailing: 12)
 
-    static func show(bulkActions: Int, windowsTidied: Int,
+    static func show(bulkActions: Int, windowsTidied: Int, since: Date,
                      onAnswer: @escaping (SupportPromptState.Answer) -> Void,
                      onClosed: @escaping @MainActor () -> Void) {
         guard panel == nil else { return }
@@ -61,7 +61,7 @@ enum SupportPanel {
         p.isOpaque = false
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        let host = NSHostingView(rootView: SupportPromptView(bulkActions: bulkActions, windowsTidied: windowsTidied))
+        let host = NSHostingView(rootView: SupportPromptView(bulkActions: bulkActions, windowsTidied: windowsTidied, since: since))
         p.contentView = host
         let size = host.fittingSize
         let visible = screen.visibleFrame  // card lands 12pt in from the top-right corner (= the insets)
@@ -72,11 +72,14 @@ enum SupportPanel {
         self.onAnswer = onAnswer
         self.onClosed = onClosed
         AccessibilityNotification.Announcement(
-            "Window Organizer: \(bulkActions.formatted()) clean-ups, each in one go. Tip a coffee on Ko-fi? Options are in the Window Organizer menu."
+            "Window Organizer: \(bulkActions.formatted()) clean-ups since \(since.formatted(date: .abbreviated, time: .omitted)), each in one go. Tip a coffee on Ko-fi? Options are in the Window Organizer menu."
         ).post()
-        Task {  // unanswered for 5 minutes: fade away as "Ask me in 2 weeks"
-            try? await Task.sleep(for: .seconds(5 * 60))
-            guard let current = panel, current === p else { return }
+        let deadline = Date().addingTimeInterval(5 * 60)
+        Task {  // unanswered for 5 minutes, user gone, a call, or one of our windows open: fade away as "Ask me in 2 weeks"
+            repeat {
+                try? await Task.sleep(for: .seconds(15))
+                guard panel === p, Self.onAnswer != nil else { return }  // closed or answered
+            } while Date() < deadline && idleSeconds() <= 120 && !micInUse() && NSApp.activationPolicy() == .accessory
             respond(.snooze)
             close()
         }
@@ -164,6 +167,7 @@ enum SupportPanel {
 struct SupportPromptView: View {
     let bulkActions: Int
     let windowsTidied: Int
+    let since: Date  // the counts start here, not today
     var settled = false  // start fully printed, no entry animation (screenshot renders)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -241,7 +245,7 @@ struct SupportPromptView: View {
                 .resizable().frame(width: 22, height: 22)
                 .accessibilityHidden(true)
             Text("WINDOW ORGANIZER ★ RECEIPT").font(.system(size: 11.5, weight: .bold, design: .monospaced)).tracking(1.4)
-            Text(Date().formatted(date: .abbreviated, time: .omitted))
+            Text("Since \(since.formatted(date: .abbreviated, time: .omitted))")
                 .font(.system(size: 10, design: .monospaced)).foregroundStyle(faded)
                 .padding(.bottom, 6)
             row("Bulk actions", bulkActions.formatted())

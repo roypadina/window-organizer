@@ -124,16 +124,16 @@ final class AppController: ObservableObject {
         guard result.action != .forceQuitApps else { return }  // counted, but never ask right after a force quit
         supportPromptTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, result.quitting.allSatisfy(\.isTerminated) else { return }
             self?.maybeShowSupportPrompt()
         }
     }
 
     /// One try per clean-up; a guard that fails drops this chance, the next clean-up tries again.
     private func maybeShowSupportPrompt(now: Date = Date()) {
-        // Not now: Welcome on screen, a dialog or shortcut recording in progress, nobody at the desk, or a call.
+        // Not now: one of our windows or the update window open (.regular), a dialog or shortcut recording in progress, nobody at the desk, or a call.
         let bulkActions = UserDefaults.standard.integer(forKey: Self.bulkActionsKey)
-        guard !supportPromptShowing, !feedbackCardShowing, !WelcomeWindow.isShowing, NSApp.modalWindow == nil, recordingAction == nil,
+        guard !supportPromptShowing, !feedbackCardShowing, NSApp.activationPolicy() == .accessory, NSApp.modalWindow == nil, recordingAction == nil,
               SupportPanel.idleSeconds() <= 120, !SupportPanel.micInUse(),
               let installDate = UserDefaults.standard.object(forKey: Self.supportInstallDateKey) as? Date
         else { return }
@@ -223,6 +223,7 @@ final class AppController: ObservableObject {
         supportPromptShowing = true
         SupportPanel.show(bulkActions: UserDefaults.standard.integer(forKey: Self.bulkActionsKey),
                           windowsTidied: UserDefaults.standard.integer(forKey: Self.windowsTidiedKey),
+                          since: UserDefaults.standard.object(forKey: Self.supportInstallDateKey) as? Date ?? Date(),
                           onAnswer: { [weak self] answer in self?.answerSupportPrompt(answer, record: record) },
                           onClosed: { [weak self] in self?.supportPromptShowing = false })
     }
