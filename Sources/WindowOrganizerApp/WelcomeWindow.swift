@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import ServiceManagement
 import SwiftUI
 import WindowOrganizerCore
@@ -39,9 +40,9 @@ struct WelcomeView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Welcome to Window Organizer").font(.title2.bold())
+                    Text("Welcome to Window Organizer").font(PDType.sentence)
                     Text("Too many apps and windows open? Window Organizer clears them all at once: minimize, close, quit or force quit, from the menu bar or a keyboard shortcut.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(AppLook.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
             }
             row("menubar.rectangle", "Window Organizer lives in the menu bar.",
@@ -51,19 +52,24 @@ struct WelcomeView: View {
                 "Quit and Force Quit work without it. Finder, menu bar apps and background processes are skipped by default; change that per app in Settings > Apps.")
             row("questionmark.circle", "Icon missing?",
                 "The shortcuts still work. Open Window Organizer again from Applications to get Settings, or check System Settings > Menu Bar.")
-            LaunchAtLoginToggle()
-            SupportBox()
+            // Their own height: a window sized to its content would otherwise squeeze the cards and cut their words.
+            PDGroup { LaunchAtLoginToggle() }.fixedSize(horizontal: false, vertical: true)
+            SupportBox().fixedSize(horizontal: false, vertical: true)
             HStack {
                 if !controller.isAccessibilityGranted {
                     // Prompt + System Settings > Privacy & Security > Accessibility.
                     Button("Allow Accessibility…") { controller.grantAccessibility() }
+                        .pdButton(tip: "Opens System Settings > Privacy & Security")
                 }
                 Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
+                Button("Done", action: onDone).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close (↩)")
             }
         }
         .padding(24)
         .frame(width: 440)
+        .foregroundStyle(AppLook.theme.ink)
+        .background(AppLook.theme.window)
+        .appLook()
         .onAppear { controller.refreshPermissions() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             controller.refreshPermissions()  // the user may have granted it in System Settings
@@ -89,10 +95,10 @@ struct WelcomeView: View {
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.title2).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
+            PDCircle(.news, icon: PDIcon(symbol))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(PDType.title)
+                Text(detail).foregroundStyle(AppLook.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -103,17 +109,18 @@ struct LaunchAtLoginToggle: View {
     @State private var status = SMAppService.mainApp.status
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle("Open at Login", isOn: Binding(
+        Group {
+            PDToggle("Open at Login", caption: status == .notFound ? "Move Window Organizer to Applications to open it at login." : "", isOn: Binding(
                 get: { status == .enabled },
                 set: { on in
                     try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                     status = SMAppService.mainApp.status
                 }))
             if status == .requiresApproval {
-                Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
-            } else if status == .notFound {
-                Text("Move Window Organizer to Applications to open it at login.").font(.callout).foregroundStyle(.secondary)
+                PDBlock {
+                    Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
+                        .pdButton(small: true, tip: "Opens System Settings, where macOS asks for your OK")
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -122,20 +129,14 @@ struct LaunchAtLoginToggle: View {
     }
 }
 
-/// Quiet Ko-fi box (house style H1): the app's own next step stays the primary button, so this one is `.bordered`.
+/// Quiet Ko-fi box (house style H1): the app's own next step stays the primary button, so this one is not filled.
 struct SupportBox: View {
     var body: some View {
-        GroupBox {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Free and open source").font(.headline)
-                    Text("If Window Organizer saves you time, a coffee on Ko-fi keeps the next one coming.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Link("Support on Ko-fi ☕", destination: WindowOrganizerApp.koFiURL).buttonStyle(.bordered)
+        PDGroup {
+            PDLine("Free and open source", caption: "If Window Organizer saves you time, a coffee on Ko-fi keeps the next one coming.", strong: true) {
+                Link("Support on Ko-fi ☕", destination: WindowOrganizerApp.koFiURL)
+                    .pdButton(tip: "Open ko-fi.com in the browser")
             }
-            .padding(4)
         }
     }
 }

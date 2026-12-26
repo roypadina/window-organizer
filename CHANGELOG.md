@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A new look for Settings, Welcome and About: the Settings pages are in a sidebar, and switches and buttons are the current macOS ones. Same settings, same shortcuts.
+
 ## [0.6.2] - 2026-12-25
 
 ### Fixed

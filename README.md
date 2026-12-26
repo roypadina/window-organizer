@@ -31,7 +31,7 @@ all your open apps and windows at once, from global shortcuts. It is not an app 
 brew install --cask roypadina/tap/window-organizer
 ```
 
-<img src="docs/screenshots/settings-shortcuts.png" alt="Window Organizer Settings, Shortcuts tab: global shortcuts for Minimize All Windows, Close All Windows, Quit Apps and Force Quit Apps" width="560">
+<img src="docs/screenshots/settings-shortcuts.png" alt="Window Organizer Settings, Shortcuts page beside the sidebar: global shortcuts for Minimize All Windows, Close All Windows, Quit Apps and Force Quit Apps" width="780">
 
 </div>
 

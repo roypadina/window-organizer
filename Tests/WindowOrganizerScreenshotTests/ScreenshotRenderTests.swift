@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import SwiftUI
 import WindowOrganizerCore
 import XCTest
@@ -29,13 +30,18 @@ final class ScreenshotRenderTests: XCTestCase {
         win.contentView = host
         host.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
-        let scale = 2
+        try write(host, name: name, dir: dir)
+    }
+
+    private func write(_ view: NSView, name: String, dir: String) throws {
+        view.layoutSubtreeIfNeeded()
+        let size = view.bounds.size, scale = 2
         let rep = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale,
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         rep.size = size
-        host.cacheDisplay(in: host.bounds, to: rep)
+        view.cacheDisplay(in: view.bounds, to: rep)
         let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
         try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
     }
@@ -49,9 +55,12 @@ final class ScreenshotRenderTests: XCTestCase {
             permissionsHelper: FakePermissions(),
             registersShortcuts: false
         )
-        try render(
-            ShortcutsSettingsView(controller: controller).frame(width: SettingsLayoutMetrics.windowWidth, height: 320),
-            name: "settings-shortcuts.png", dir: dir)
+        UserDefaults.standard.set("Shortcuts", forKey: SettingsRoot.pageKey)
+        // The whole window, sidebar and title bar buttons too; never shown.
+        let window = PDSettingsWindow.make(SettingsRoot(controller: controller).environment(\.controlActiveState, .key), height: 480)
+        window.appearance = NSAppearance(named: .aqua)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        try write(XCTUnwrap(window.contentView?.superview), name: "settings-shortcuts.png", dir: dir)
     }
 
     /// Review renders of the feedback card and form: `RENDER_FEEDBACK=<dir> swift test --filter ScreenshotRenderTests`.
@@ -76,7 +85,7 @@ final class ScreenshotRenderTests: XCTestCase {
             try render(FeedbackForm(model: sent).background(bg), name: "form-sent-\(mode).png", dir: dir, dark: dark)
             let controller = AppController(preferencesStore: MemoryStore(), permissionsHelper: FakePermissions(), registersShortcuts: false)
             UsageData.endpoint = { "http://127.0.0.1:8787" }
-            try render(GeneralSettingsView(controller: controller).frame(width: SettingsLayoutMetrics.windowWidth, height: 640).background(bg),
+            try render(GeneralSettingsView(controller: controller).appLook().frame(width: 584, height: 900),
                        name: "settings-general-\(mode).png", dir: dir, dark: dark)
         }
     }

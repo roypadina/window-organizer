@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import SwiftUI
 
 /// Custom About window (the standard panel's fixed-height credits box clipped the text).
@@ -27,15 +28,15 @@ struct AboutView: View {
                 .frame(width: 96, height: 96)
 
             VStack(spacing: 2) {
-                Text("Window Organizer").font(.title.bold())
+                Text("Window Organizer").font(PDType.sentence)
                 Text("Version \(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
-                Button("Check for Updates…") { Updates.check() }.padding(.top, 4)
+                    .foregroundStyle(AppLook.theme.secondaryInk)
+                Button("Check for Updates…") { Updates.check() }.pdButton(tip: "Look for a newer version").padding(.top, 4)
             }
 
             VStack(spacing: 8) {
-                Text("Made by Roy Padina").font(.headline)
+                Text("Made by Roy Padina").font(PDType.title)
                 Text("I'm a software engineer from Israel who builds small, focused Mac tools to fix the little annoyances in my own day — then shares them free and open source.")
                 Text("If this app saves you time, a coffee on Ko-fi keeps the next one coming. ☕")
             }
@@ -46,26 +47,25 @@ struct AboutView: View {
                 Link(destination: URL(string: "https://ko-fi.com/roypadina")!) {
                     Text("Support on Ko-fi ☕").frame(minWidth: 140)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .pdButton(.filled, tip: "Open ko-fi.com in the browser")
 
                 Link(destination: URL(string: "https://github.com/roypadina/window-organizer")!) {
                     Text("GitHub").frame(minWidth: 70)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                .pdButton(tip: "Open the source code in the browser")
             }
 
             Link("Report an issue", destination: URL(string: "https://github.com/roypadina/window-organizer/issues")!)
                 .font(.callout)
+                .foregroundStyle(AppLook.theme.accent)
 
-            Divider()
+            AppLook.theme.stroke.frame(height: 1)
 
             VStack(spacing: 8) {
-                Text("Have an idea, or want to help build it?").font(.headline)
+                Text("Have an idea, or want to help build it?").font(PDType.title)
                 Text("Feature requests and pull requests are welcome. Ko-fi supporters go to the front of the queue.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppLook.theme.secondaryInk)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -73,20 +73,23 @@ struct AboutView: View {
                     Link(destination: URL(string: "https://github.com/roypadina/window-organizer/issues/new?template=feature_request.yml")!) {
                         Text("Request a feature").frame(minWidth: 120)
                     }
-                    .buttonStyle(.bordered)
+                    .pdButton(tip: "Open a feature request on GitHub")
 
                     Link(destination: URL(string: "https://github.com/roypadina/window-organizer/blob/main/CONTRIBUTING.md")!) {
                         Text("Contribute").frame(minWidth: 90)
                     }
-                    .buttonStyle(.bordered)
+                    .pdButton(tip: "How to help, on GitHub")
                 }
             }
 
             Text("© Roy Padina · MIT")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppLook.theme.secondaryInk)
         }
         .padding(24)
         .frame(width: 380)
+        .foregroundStyle(AppLook.theme.ink)
+        .background(AppLook.theme.window)
+        .appLook()
     }
 }

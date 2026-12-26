@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import SwiftUI
 import WindowOrganizerCore
 
@@ -10,6 +11,7 @@ struct ShortcutRecorder: View {
     @Binding var hint: String?
     @State private var monitor: Any?
     @State private var heldModifiers = Set<ShortcutModifier>()
+    @Environment(\.pdTheme) private var theme
 
     private var isRecording: Bool { controller.recordingAction == action }
     private var shortcut: OrganizerShortcut? { controller.preferences.shortcuts[action] }
@@ -20,15 +22,15 @@ struct ShortcutRecorder: View {
                 isRecording ? stop() : start()
             } label: {
                 Text(label)
-                    .foregroundStyle(isRecording || shortcut == nil ? .secondary : .primary)
+                    .foregroundStyle(isRecording || shortcut == nil ? theme.secondaryInk : theme.ink)
                     .frame(minWidth: 120)
             }
-            .buttonStyle(.bordered)
+            .pdButton(tip: "Click, then press the new keys")
             .accessibilityLabel("\(action.title) shortcut")
             .accessibilityValue(label)
             .overlay {
                 if isRecording {
-                    RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: 12, style: .circular).strokeBorder(theme.accent, lineWidth: 2)
                 }
             }
 
@@ -37,7 +39,7 @@ struct ShortcutRecorder: View {
                 controller.preferences.shortcuts[action] = nil
             }
             .labelStyle(.iconOnly)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(theme.secondaryInk)
             .buttonStyle(.borderless)
             .help("Remove shortcut")
             .opacity(shortcut == nil || isRecording ? 0 : 1)

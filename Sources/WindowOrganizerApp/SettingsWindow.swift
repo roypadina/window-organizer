@@ -1,5 +1,6 @@
 import AppKit
 import OSLog
+import PadinaDesignSystem
 import SwiftUI
 import WindowOrganizerCore
 
@@ -49,8 +50,6 @@ final class AccessoryWindows: NSObject, NSWindowDelegate {
 }
 
 /// Own Settings window (MBX-16): `SettingsLink`/`openSettings` are unreliable in a menu-bar-only app.
-/// `NSTabViewController` keeps the tabs as toolbar icons; a SwiftUI `TabView` in a plain `NSWindow`
-/// would draw in-window tabs instead.
 @MainActor
 final class SettingsWindow {
     static let shared = SettingsWindow()
@@ -61,28 +60,11 @@ final class SettingsWindow {
         guard let controller else { return }
         if window == nil {
             UsageData.count("settingsOpened")  // the window is released on close: once per open
-            let tabs = SettingsTabs()
-            tabs.tabStyle = .toolbar
-            // Each pane gets its own height (SET-8): grouped forms have no intrinsic height.
-            add(tabs, "Shortcuts", "keyboard", ShortcutsSettingsView(controller: controller), height: 320)
-            add(tabs, "Behavior", "slider.horizontal.3", BehaviorSettingsView(controller: controller), height: 140)
-            add(tabs, "Apps", "macwindow.on.rectangle", AppsSettingsView(controller: controller), height: 560)
-            add(tabs, "General", "gearshape", GeneralSettingsView(controller: controller), height: UsageData.endpoint().isEmpty ? 520 : 640)  // +Usage Data section
-            if let last = UserDefaults.standard.string(forKey: SettingsTabs.lastTabKey),  // reopen on the last pane (SET-3)
-               let index = tabs.tabViewItems.firstIndex(where: { $0.label == last }) {
-                tabs.selectedTabViewItemIndex = index
-            }
-            let w = NSWindow(contentViewController: tabs)
-            w.styleMask = [.titled, .closable, .miniaturizable]  // keep .miniaturizable so the button dims, not vanishes
-            w.title = tabs.tabViewItems[tabs.selectedTabViewItemIndex].label
-            w.isReleasedWhenClosed = false
-            w.standardWindowButton(.miniaturizeButton)?.isEnabled = false
-            w.standardWindowButton(.zoomButton)?.isEnabled = false
-            w.center()
-            w.setFrameAutosaveName("SettingsWindow")
+            // A new autosave name: the old one kept the height of one short tab, too low for the sidebar window.
+            let w = PDSettingsWindow.make(SettingsRoot(controller: controller), autosave: "SettingsSidebarWindow")
             window = w
             // Release the window on close: a kept-alive one keeps General's 2 s permission timer running.
-            // Frame autosave and `settingsTab` restore the size and the pane on the next open.
+            // Frame autosave and `settingsTab` restore the place and the page on the next open.
             Task { @MainActor [weak self] in
                 for await _ in NotificationCenter.default.notifications(named: NSWindow.willCloseNotification, object: w) { break }
                 self?.window = nil
@@ -90,26 +72,22 @@ final class SettingsWindow {
         }
         if let window { AccessoryWindows.shared.show(window) }
     }
-
-    private func add(_ tabs: NSTabViewController, _ label: String, _ symbol: String, _ pane: some View, height: CGFloat) {
-        let host = NSHostingController(rootView: pane.frame(width: SettingsLayoutMetrics.windowWidth, height: height))
-        host.sizingOptions = .preferredContentSize  // the window follows the selected pane
-        host.title = label
-        let item = NSTabViewItem(viewController: host)
-        item.label = label
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
-        tabs.addTabViewItem(item)
-    }
 }
 
-/// Title follows the selected pane (SET-2); the pane is remembered for the next open (SET-3).
-final class SettingsTabs: NSTabViewController {
-    static let lastTabKey = "settingsTab"
+/// The pages beside their sidebar; the open one is remembered for the next open (SET-3).
+struct SettingsRoot: View {
+    static let pageKey = "settingsTab"
+    let controller: AppController
+    @AppStorage(SettingsRoot.pageKey) private var page = "Shortcuts"
+    @State private var appFilter = AppListFilter()  // held here so the search survives a look at another page
 
-    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
-        super.tabView(tabView, didSelect: tabViewItem)
-        guard let label = tabViewItem?.label else { return }
-        view.window?.title = label
-        UserDefaults.standard.set(label, forKey: Self.lastTabKey)
+    var body: some View {
+        PDSettings([
+            PDSettingsPage("Shortcuts", symbol: "keyboard") { ShortcutsSettingsView(controller: controller) },
+            PDSettingsPage("Behavior", symbol: "slider.horizontal.3") { BehaviorSettingsView(controller: controller) },
+            PDSettingsPage("Apps", symbol: "macwindow.on.rectangle") { AppsSettingsView(controller: controller, filter: $appFilter) },
+            PDSettingsPage("General", symbol: "gearshape") { GeneralSettingsView(controller: controller) },
+        ], selection: $page)
+        .appLook()
     }
 }
