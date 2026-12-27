@@ -135,7 +135,7 @@ The only other network access is the update check: Window Organizer asks once (o
 ## Updating
 
 Window Organizer asks once whether to check for updates automatically; with your yes it checks once a day and asks
-before installing a new version (**Check for Updates…** in the About window or Settings → About checks now). An in-app
+before installing a new version (**Check for Updates…** in the menu, the About window or Settings → General checks now). An in-app
 update needs no `xattr` step and keeps the Accessibility grant. Homebrew users can also run
 `brew upgrade --cask window-organizer`.
 
