@@ -126,7 +126,7 @@ The menu bar menu has the same actions and shows your shortcuts next to them. **
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/WindowOrganizerApp/UsageData.swift). The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
 
-**Turn it off:** Settings → General → Usage Data, or `defaults write com.padina.window-organizer usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
+**Turn it off:** Welcome, Settings → General → Usage Data, or `defaults write com.padina.window-organizer usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
 
 **Bug reports and feature requests** you send from the app go through the same relay, which stores them and opens a public GitHub issue. They hold what you type and the app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, whether Accessibility is granted, the action scope; ticked by default, untick to leave them out). Source builds (without the release relay) open GitHub in your browser instead and send nothing.
 

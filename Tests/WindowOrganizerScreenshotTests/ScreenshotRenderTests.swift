@@ -21,11 +21,25 @@ private struct FakePermissions: PermissionsHelping {
 /// Usage: RENDER_SCREENSHOTS=$PWD/docs/screenshots swift test --filter ScreenshotRenderTests
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
-    private func render<V: View>(_ view: V, name: String, dir: String, dark: Bool = false) throws {
+    // Give native switches their active appearance in the offscreen Welcome render.
+    private final class FrontWindow: NSWindow {
+        override var isKeyWindow: Bool { true }
+        override var isMainWindow: Bool { true }
+        override var canBecomeKey: Bool { true }
+        @objc func _hasActiveAppearance() -> Bool { true }
+        @objc func _hasKeyAppearance() -> Bool { true }
+        @objc func _hasMainAppearance() -> Bool { true }
+        @objc func hasKeyAppearance() -> Bool { true }
+        @objc func hasMainAppearance() -> Bool { true }
+    }
+
+    private func render<V: View>(_ view: V, name: String, dir: String, dark: Bool = false, active: Bool = false) throws {
         let host = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
-        let win = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        let win = active
+            ? FrontWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            : NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
         win.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         win.contentView = host
         host.layoutSubtreeIfNeeded()
@@ -61,6 +75,20 @@ final class ScreenshotRenderTests: XCTestCase {
         window.appearance = NSAppearance(named: .aqua)
         RunLoop.main.run(until: Date().addingTimeInterval(0.8))
         try write(XCTUnwrap(window.contentView?.superview), name: "settings-shortcuts.png", dir: dir)
+    }
+
+    func test_renderWelcome() throws {
+        guard let dir = ProcessInfo.processInfo.environment["RENDER_WELCOME"] else {
+            throw XCTSkip("set RENDER_WELCOME=<dir> to render")
+        }
+        let controller = AppController(preferencesStore: MemoryStore(), permissionsHelper: FakePermissions(), registersShortcuts: false)
+        let endpoint = UsageData.endpoint
+        UsageData.endpoint = { "http://127.0.0.1:8787" }
+        defer { UsageData.endpoint = endpoint }
+        for dark in [false, true] {
+            try render(WelcomeView(controller: controller, onDone: {}),
+                       name: dark ? "welcome-dark.png" : "welcome.png", dir: dir, dark: dark, active: true)
+        }
     }
 
     /// Review renders of the feedback card and form: `RENDER_FEEDBACK=<dir> swift test --filter ScreenshotRenderTests`.

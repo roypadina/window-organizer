@@ -11,6 +11,7 @@ struct WindowOrganizerApp: App {
         let controller = AppController()
         self.controller = controller
         SettingsWindow.shared.controller = controller
+        UsageData.endpoint = { FeedbackWindow.app.endpoint }  // Welcome can be built before the setup task runs.
         Task { @MainActor in
             FeedbackWindow.app = FeedbackApp(
                 name: "Window Organizer", slug: "windoworganizer", repo: "roypadina/window-organizer",
@@ -22,7 +23,6 @@ struct WindowOrganizerApp: App {
                 supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.",
                 onBugSent: { controller.recordBugSent() })
             UsageData.slug = "windoworganizer"
-            UsageData.endpoint = { FeedbackWindow.app.endpoint }
             if ProcessInfo.processInfo.environment["WINDOW_ORGANIZER_TEST"] == "1" { UsageData.blocked = true }
             UsageData.start()
             controller.startUsageReports()

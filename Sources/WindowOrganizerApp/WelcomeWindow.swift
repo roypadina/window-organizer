@@ -27,7 +27,10 @@ enum WelcomeWindow {
                 window = nil
             }
         }
-        if let window { AccessoryWindows.shared.show(window) }
+        if let window {
+            UsageData.holdUntilClosed(window)
+            AccessoryWindows.shared.show(window)
+        }
     }
 }
 
@@ -54,6 +57,7 @@ struct WelcomeView: View {
                 "The shortcuts still work. Open Window Organizer again from Applications to get Settings, or check System Settings > Menu Bar.")
             // Their own height: a window sized to its content would otherwise squeeze the cards and cut their words.
             PDGroup { LaunchAtLoginToggle() }.fixedSize(horizontal: false, vertical: true)
+            UsageDataWelcomeToggle()
             SupportBox().fixedSize(horizontal: false, vertical: true)
             HStack {
                 if !controller.isAccessibilityGranted {
@@ -66,7 +70,7 @@ struct WelcomeView: View {
             }
         }
         .padding(24)
-        .frame(width: 440)
+        .frame(width: 480)
         .foregroundStyle(AppLook.theme.ink)
         .background(AppLook.theme.window)
         .appLook()
@@ -137,6 +141,26 @@ struct SupportBox: View {
                 Link("Support on Ko-fi ☕", destination: WindowOrganizerApp.koFiURL)
                     .pdButton(tip: "Open ko-fi.com in the browser")
             }
+        }
+    }
+}
+
+/// The switch with one short line, for the Welcome window.
+@MainActor
+struct UsageDataWelcomeToggle: View {
+    @State private var on = UsageData.enabled
+
+    var body: some View {
+        if !UsageData.endpoint().isEmpty {
+            PDGroup {
+                PDToggle("Share anonymous usage data",
+                         caption: "Once a day, with a random ID: app and macOS versions, settings, use counts and which of my other apps are installed. Change it later in Settings › General › Usage Data.",
+                         isOn: Binding(get: { on }, set: {
+                             on = $0
+                             UsageData.enabled = $0
+                         }))
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
