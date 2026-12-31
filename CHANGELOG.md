@@ -36,9 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings is opened, and each action's shortcut as off, default or changed (never the keys). README › Privacy lists every field.
 - The daily usage report also says which of my other apps are installed on the same Mac (app names from a fixed list, nothing else), so I can see which apps are used together. The Usage Data text in Settings says so too.
-- The Ko-fi and feedback cards never appear while a Window Organizer window or the update window is open, or after Quit Apps while an app is still open (for example waiting on a save question).
-- A Ko-fi card you leave open closes by itself, as "Ask me in 2 weeks", after 2 minutes without input, when a call starts or when a Window Organizer window opens. It still closes after 5 minutes in any case.
-- The Ko-fi card's receipt says since when it counts, instead of showing today's date.
+- The feedback card never appears while a Window Organizer window or the update window is open, or after Quit Apps while an app is still open (for example waiting on a save question).
 
 ### Fixed
 - The bug report's title hint no longer shows another app's example.
@@ -49,10 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Report a Bug…** and **Request a Feature…** in the menu: write it in the app and it becomes a GitHub issue, no GitHub account needed. You choose whether to include the app and Mac details (versions, Accessibility granted or not, action scope).
 - Now and then, after a bulk action, a small card asks whether anything is broken or missing. "Don't Ask Again" stops it for good. Hold ⌥ on **Report a Bug…** for "Show Feedback Prompt Now" to preview it (macOS 15 or later).
 - Anonymous usage data, sent once a day (app and macOS version, which settings are on, counts such as actions run). Turn it off in Settings → General → Usage Data. Details in the README.
-
-### Changed
-- After you send a bug report, the Ko-fi card waits until the next version or 30 days.
-- Tipped on Ko-fi? Add your Ko-fi name to a feature request and it goes to the front of the queue.
 
 ## [0.5.2] - 2026-11-15
 
@@ -67,9 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Check for Updates… brings the update window to the front.
 
 ## [0.5.0] - 2026-11-14
-
-### Added
-- Ko-fi support card: about 3 seconds after a bulk action (minimize, close or quit, from the menu or a shortcut) that changed something, a small receipt card may ask for a tip. It waits until 7 days after you install or update to this version, and until you have done more than 20 bulk actions that changed something. It asks at most 3 times a year, and never during the Welcome window, a dialog, shortcut recording, while the microphone is in use or while you are away. "Ask me in 2 weeks" snoozes it. "Nope, don't ask again" keeps it quiet until the next major version, and for at least 90 days. A card still open when you start the next bulk action closes and counts as a snooze; one left unanswered fades after 5 minutes and counts as a snooze too. The card never takes keyboard focus, and the same three choices are in the menu for keyboard and VoiceOver users. Hold ⌥ in the menu for "Show Support Prompt Now" to preview it (macOS 15 or later).
 
 ### Changed
 - Minimize all windows skips windows that are already minimized and no longer counts them.
@@ -106,7 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.4] - 2026-10-23
 
 ### Added
-- About: request a feature / contribute. Two buttons open the feature-request form and CONTRIBUTING.md; Ko-fi supporters' requests go to the front of the queue.
+- About: request a feature / contribute. Two buttons open the feature-request form and CONTRIBUTING.md.
 
 ## [0.2.3] - 2026-10-23
 
@@ -122,7 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.1] - 2026-10-03
 
 ### Added
-- About section and menu items with a Ko-fi support link; README Support section.
+- About section and menu item.
 
 ## [0.2.0] - 2026-10-03
 

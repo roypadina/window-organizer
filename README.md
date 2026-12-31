@@ -130,7 +130,7 @@ The complete list of fields is one function: `UsageData.report` in [UsageData.sw
 
 **Bug reports and feature requests** you send from the app go through the same relay, which stores them and opens a public GitHub issue. They hold what you type and the app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, whether Accessibility is granted, the action scope; ticked by default, untick to leave them out). Source builds (without the release relay) open GitHub in your browser instead and send nothing.
 
-The only other network access is the update check: if enabled, Window Organizer downloads the release feed from GitHub daily or weekly, sending nothing about you. Preferences are stored in the defaults domain `com.padina.window-organizer`.
+The only other network access is the update check: if enabled, Window Organizer downloads the release feed from GitHub once a day, sending nothing about you. Preferences are stored in the defaults domain `com.padina.window-organizer`.
 
 ## Updating
 
