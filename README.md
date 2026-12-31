@@ -121,7 +121,7 @@ The menu bar menu has the same actions and shows your shortcuts next to them. **
 - how long ago Window Organizer was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
 - which of my other apps are installed on this Mac: only their names, checked against a fixed list of my apps (for example MeetAlert or PullPing);
 - which settings are on: the action scope (current Space or all Spaces), whether Force Quit asks first, whether you changed the default shortcuts, how many apps you included or excluded (in ranges: 0, 1–2, 3–5, 6–10, 11+), whether Accessibility is granted and whether it opens at login, and each action's shortcut as off, default or changed (never the keys) ([the full list](Sources/WindowOrganizerApp/AppController.swift), `usageSettings()`);
-- how Window Organizer was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and its update settings (automatic checks on, off or not asked yet, automatic install on/off, whether you skipped a version);
+- how Window Organizer was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and its update settings (update choice, automatic install on/off, whether you skipped a version);
 - counts since the last report: launches, launches after a run that did not quit normally (a crash, force quit or power loss), Settings opened, how many times each of the four actions ran, and which button you chose on the feedback and Ko-fi cards (a card you leave open and pass by counts as Not Now or Ask me later).
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/WindowOrganizerApp/UsageData.swift). The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
@@ -130,12 +130,11 @@ The complete list of fields is one function: `UsageData.report` in [UsageData.sw
 
 **Bug reports and feature requests** you send from the app go through the same relay, which stores them and opens a public GitHub issue. They hold what you type and the app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, whether Accessibility is granted, the action scope; ticked by default, untick to leave them out). Source builds (without the release relay) open GitHub in your browser instead and send nothing.
 
-The only other network access is the update check: Window Organizer asks once (on its second launch) whether to check for updates automatically; with your yes it checks once a day by downloading the release feed from GitHub, which sends nothing about you. Preferences are stored in the defaults domain `com.padina.window-organizer`.
+The only other network access is the update check: if enabled, Window Organizer downloads the release feed from GitHub daily or weekly, sending nothing about you. Preferences are stored in the defaults domain `com.padina.window-organizer`.
 
 ## Updating
 
-Window Organizer asks once whether to check for updates automatically; with your yes it checks once a day and asks
-before installing a new version (**Check for Updates…** in the menu, the About window or Settings → General checks now). An in-app
+In **Settings → General → Updates**, choose **Right away**, **Once a week**, **Quietly** or **Never check**. Quietly keeps the offer in Settings and the menu. Use **Check for Updates…** to check now. An in-app
 update needs no `xattr` step and keeps the Accessibility grant. Homebrew users can also run
 `brew upgrade --cask window-organizer`.
 

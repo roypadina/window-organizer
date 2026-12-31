@@ -191,8 +191,6 @@ struct GeneralSettingsView: View {
                             Text("Window Organizer").font(PDType.title)
                             Text("Version " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"))
                                 .foregroundStyle(theme.secondaryInk)
-                            Button("Check for Updates…") { Updates.check() }
-                                .pdButton(small: true, tip: "Look for a newer version")
                         }
                     }
                 }
@@ -209,6 +207,7 @@ struct GeneralSettingsView: View {
                     }
                 }
             }
+            UpdateSettingsGroup(notice: Updates.notice)
         }
         .onAppear { controller.refreshPermissions(); usageData = UsageData.enabled }
         // Flip to Granted on its own after the user enables it in System Settings.

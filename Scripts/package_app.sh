@@ -30,6 +30,7 @@ cp "$BIN_DIR/WindowOrganizerApp" "$MACOS_DIR/$APP_NAME"
 mkdir -p "$CONTENTS_DIR/Frameworks"
 ditto "$BIN_DIR/Sparkle.framework" "$CONTENTS_DIR/Frameworks/Sparkle.framework"
 cp Assets/icons/AppIcon.icns Assets/icons/menubar.png Assets/icons/menubar@2x.png "$RESOURCES_DIR/"
+cp CHANGELOG.md "$RESOURCES_DIR/"
 
 cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -111,8 +112,8 @@ if [[ -n "$RELEASE" ]]; then
         VER=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$CONTENTS_DIR/Info.plist")
         FEED_DIR=$(mktemp -d)
         cp "$ZIP" "$FEED_DIR/"
-        # This version's CHANGELOG section becomes the update prompt's release notes.
-        awk -v v="## [$VER]" 'index($0, v) == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > "$FEED_DIR/Window-Organizer.md"
+        # Include the offered release and its history so the app can show every change since the installed version.
+        awk -v v="## [$VER]" 'index($0, v) == 1 {f=1} /^\[[^]]+\]:/ {next} f' CHANGELOG.md > "$FEED_DIR/Window-Organizer.md"
         rm -f "$DIST_DIR/appcast.xml"  # generate_appcast merges into an existing file
         "$SPARKLE/generate_appcast" --embed-release-notes \
             --download-url-prefix "https://github.com/roypadina/window-organizer/releases/download/v$VER/" \

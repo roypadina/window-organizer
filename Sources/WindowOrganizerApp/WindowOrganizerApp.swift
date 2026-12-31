@@ -46,6 +46,7 @@ struct WindowOrganizerApp: App {
 
 private struct MenuContent: View {
     @ObservedObject var controller: AppController
+    @ObservedObject private var updateNotice = Updates.notice
 
     var body: some View {
         // Minimize and Close do nothing without Accessibility, so say so here instead of only in Settings (FLW-9).
@@ -90,7 +91,7 @@ private struct MenuContent: View {
 
         Divider()
 
-        Button(Updates.menuTitle) { Updates.check() }
+        Button(Updates.menuTitle) { Updates.check() }.disabled(!updateNotice.canCheck)
 
         Button("Settings…") { SettingsWindow.shared.show() }.keyboardShortcut(",")
 
