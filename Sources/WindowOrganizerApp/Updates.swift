@@ -4,6 +4,7 @@ import Sparkle
 @MainActor enum Updates {
     static let notice = UpdateNotice(
         name: "Window Organizer", theme: AppLook.theme,
+        releaseNotes: URL(string: "https://github.com/roypadina/window-organizer/blob/main/CHANGELOG.md")!,
         isBusy: { WelcomeWindow.isShowing },
         makeWay: { makeWayForUpdate() })
     static let controller: SPUStandardUpdaterController = {
